@@ -999,8 +999,15 @@ class Matcher:
         return payload
 
 
-def match_images(raw, native_data, entry_name='com.apple.kernel', max_rounds=40, reference_data=None, pure_leaves=True):
-    """Build a map bound to the exact two input images."""
+def match_images(raw, native_data, entry_name='com.apple.kernel', max_rounds=40, reference_data=None, pure_leaves=True,
+                 reference_only=False):
+    """Build a map bound to the exact two input images.
+
+    reference_only marks the auxiliary symbol-bearing kernel: reviewed
+    identities are anchored to the target native kernel, not transferred to the
+    reference image, where duplicate or missing symbols can perturb its order
+    anchors.
+    """
     cache = Image(raw)
     if entry_name not in cache.entries:
         raise ValueError(f'No fileset entry {entry_name!r}')
@@ -1016,10 +1023,11 @@ def match_images(raw, native_data, entry_name='com.apple.kernel', max_rounds=40,
     matcher = Matcher(original, native)
     inputs = {'kernelcache_sha256': hashlib.sha256(raw).hexdigest(),
               'native_sha256': hashlib.sha256(native_data).hexdigest(), 'entry': entry_name}
-    print(f'reviewed anchors: {matcher.anchor_reviewed(inputs)}')
+    print(f'reviewed anchors: {0 if reference_only else matcher.anchor_reviewed(inputs)}')
     if reference_data is not None:
         # Pure-leaf binds carry behaviour, not identity, so the naming reference must not use them.
-        reference_pairing = match_images(raw, reference_data, entry_name, max_rounds, pure_leaves=False)
+        reference_pairing = match_images(raw, reference_data, entry_name, max_rounds, pure_leaves=False,
+                                         reference_only=True)
         reference_image = Image(reference_data)
         reference = Side(reference_image, reference_image.fixups(), reference_image.mapped())
         print(f'reference symbol anchors: {matcher.anchor_reference(reference, reference_pairing)}')
