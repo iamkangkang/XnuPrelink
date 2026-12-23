@@ -129,12 +129,25 @@ class Layout:
         const = self.roots['__DATA_CONST']
         self.reserve('__DATA_CONST', const['va'])
         self.reserve('__LASTDATA_CONST', align(self.end('__DATA_CONST')))
-        # All native code follows selected kext code; XNU derives the kext-code
-        # range from the start of native __TEXT_EXEC.
+        # XNU derives the fileset kext-code range from native __LAST to the end
+        # of the root __TEXT_EXEC segment, so native code must precede every
+        # retained kext. Reuse the original kernel slot at the start of the
+        # root segment when it fits before the first retained kext; larger
+        # builds fall back to following the retained kexts.
         code = self.roots['__TEXT_EXEC']
-        end_kept = max([code['va']] + [end for begin, end in self.occupied
-                                      if code['va'] <= begin < code['va'] + code['size']])
-        self.reserve('__TEXT_EXEC', align(end_kept))
+        root_end = code['va'] + code['size']
+        in_code = sorted(begin for begin, end in self.occupied
+                         if code['va'] <= begin < root_end)
+        first_kept = in_code[0] if in_code else root_end
+        native_code = self.segment('__TEXT_EXEC')['size']
+        native_kld = self.segment('__KLD')['size']
+        start = align(code['va'])
+        if start + native_code + native_kld <= first_kept:
+            self.reserve('__TEXT_EXEC', start)
+        else:
+            end_kept = max([code['va']] + [end for begin, end in self.occupied
+                                          if code['va'] <= begin < root_end])
+            self.reserve('__TEXT_EXEC', align(end_kept))
         self.reserve('__KLD', align(self.end('__TEXT_EXEC')))
         self.reserve('__LAST', self.end('__KLD'))
         code_end = self.end('__KLD')
@@ -147,7 +160,7 @@ class Layout:
                 f'(excess={code_end - self.roots["__DATA"]["va"]:#x})'
             )
         self.roots.pop('__TEXT_BOOT_EXEC', None)
-        code['size'] = code['filesize'] = code_end - code['va']
+        code['size'] = code['filesize'] = max(root_end, code_end) - code['va']
         data_deferred = self.place_data()
         link = self.roots['__LINKEDIT']
         for name in ('__LINKINFO', '__LINKEDIT'):
