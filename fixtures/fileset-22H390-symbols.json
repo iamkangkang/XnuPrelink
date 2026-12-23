@@ -75,6 +75,13 @@
       "evidence": "LTO reference pairing (lto-pair:calls) of original function to reference function at 0xfffffff007200a68; reference symbol _kalloc_type_impl_external; native symbol resolves to 0xfffffff007313bf4."
     },
     {
+      "original": "0xfffffff007e68a30",
+      "original_size": 64,
+      "original_sha256": "53b3212c9df8411139156a44dc780fa298392432ade1428f5c87747b74df50d6",
+      "native_symbol": "_kfree_type_impl",
+      "evidence": "LTO reference pairing (calls) identifies original as kfree_type_impl; disassembly derives allocator type/zone from object type flags and tail-calls free path. Native symbol resolves uniquely."
+    },
+    {
       "original": "0xfffffff007e68a70",
       "original_size": 8,
       "original_sha256": "9676f98766e91a9bebf4e3931cd241750157a6f6d521a0128cc968b27b6c38ad",
@@ -500,6 +507,13 @@
       "original_sha256": "3843494441aba1a85cd68cf0defe21fadcf24b5477c9c755bc85dbd3bc223d16",
       "native_symbol": "_read_frandom",
       "evidence": "LTO reference pairing (lto-gap-align) of original function to reference function at 0xfffffff0073187fc; reference symbol _read_frandom; native symbol resolves to 0xfffffff0074b1afc."
+    },
+    {
+      "original": "0xfffffff007f88010",
+      "original_size": 676,
+      "original_sha256": "de3a81e0bcb2f7b22a5f08cc27d5c1136ae04fcf180b3157074e070dbc41fcf9",
+      "native_symbol": "_register_and_init_prng",
+      "evidence": "LTO reference pairing (calls) identifies original as register_and_init_prng; disassembly installs PRNG callbacks/read function and performs initialization. Native symbol resolves uniquely."
     },
     {
       "original": "0xfffffff007f882b4",
@@ -2908,6 +2922,13 @@
       "original_sha256": "5867f08f8405376707fdab0a6847d1e4e6eab4835ec55c3d274b3047f53a0efc",
       "native_symbol": "_IOFreeData",
       "evidence": "LTO reference pairing (lto-pair:reference-shape) of original function to reference function at 0xfffffff0077f258c; reference symbol _IOFreeData; native symbol resolves to 0xfffffff007a1328c."
+    },
+    {
+      "original": "0xfffffff008499b1c",
+      "original_size": 72,
+      "original_sha256": "ab2632bdf1edc8deea7e34a22f39af7d41f0c0a1a8bf36a2a18debae24eceb7b",
+      "native_symbol": "_IOLockFree",
+      "evidence": "LTO reference pairing (pac-checked-shape) identifies original as IOLockFree; disassembly calls lck_mtx_free and frees IOLock allocation. Native symbol resolves uniquely."
     },
     {
       "original": "0xfffffff008499c28",
