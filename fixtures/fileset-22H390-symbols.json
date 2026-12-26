@@ -1989,15 +1989,15 @@
       "original": "0xfffffff008327a8c",
       "original_size": 8,
       "original_sha256": "79109738ccd538ec2562d3c390c1bf9a5bcdd52bd71107ffa51bcde0bbd7ec2d",
-      "native_symbol": "__psynch_rw_rdlock",
-      "evidence": "LTO reference pairing (lto-pair:pac-checked-shape) of original function to reference function at 0xfffffff00795eb5c; reference symbol __psynch_rw_rdlock; native symbol resolves to 0xfffffff007b86378."
+      "native_symbol": "_enable_developer_mode",
+      "evidence": "Manual disassembly review: original 8-byte wrapper mov w0,#1; b 0xfffffff007e1ab04, immediately before _developer_mode_state at 0xfffffff008327a9c, matches bsd/kern/kern_codesigning.c enable_developer_mode() calling toggle_developer_mode(true). The earlier __psynch_rw_rdlock label was a wrong 8-byte-wrapper shape match; native symbol resolves to 0xfffffff007860308."
     },
     {
       "original": "0xfffffff008327a94",
       "original_size": 8,
       "original_sha256": "c880106e10cf63aece4c2c1a434626848179c9c3f2f5870bcce7a8d78338328d",
-      "native_symbol": "__psynch_rw_wrlock",
-      "evidence": "Second of the two psynch rwlock user wrappers around ___psynch_rw_lock; sibling __psynch_rw_rdlock is already mapped at 0x8327a8c and immediate distinguishes write lock."
+      "native_symbol": "_disable_developer_mode",
+      "evidence": "Manual disassembly review: original 8-byte wrapper mov w0,#0; b 0xfffffff007e1ab04, immediately before _developer_mode_state at 0xfffffff008327a9c, matches bsd/kern/kern_codesigning.c disable_developer_mode() calling toggle_developer_mode(false). The earlier __psynch_rw_wrlock label was a wrong 8-byte-wrapper shape match; native symbol resolves to 0xfffffff007860310."
     },
     {
       "original": "0xfffffff008327a9c",
@@ -4728,6 +4728,34 @@
       "original_sha256": "41827412a60627c9f3a399c60035c6fe60e6ed17450fc31393c88cdc44f107aa",
       "native_symbol": "_mac_vnop_removexattr",
       "evidence": "LTO reference pairing (lto-pair:calls) of original function to reference function at 0xfffffff007922a28; reference symbol _mac_vnop_removexattr; native symbol resolves to 0xfffffff007b3c6cc."
+    },
+    {
+      "original": "0xfffffff007fd0b48",
+      "original_size": 468,
+      "original_sha256": "4d141e405f1d227bd881b2374e590ebf963e492be8e22d85eb1fdc73aead9fe7",
+      "native_symbol": "_cluster_copy_upl_data",
+      "evidence": "Manual review: original 468-byte function matches bsd/vfs/vfs_cluster.c cluster_copy_upl_data(struct uio *, upl_t, int, int *): switch on uio_segflg at uio+0x20, 16 KiB page loop with upl page info, restricted-page panic check, uiomove call, and final task_update_logical_writes(current_task(), dirty_count*PAGE_SIZE, TASK_WRITE_DEFERRED, upl_lookup_vnode(upl)); native symbol _cluster_copy_upl_data resolves to 0xfffffff007556bc4."
+    },
+    {
+      "original": "0xfffffff007fd572c",
+      "original_size": 8,
+      "original_sha256": "b7748faf0251915304ef19b2ea0d0312acc02564a03fd0683e43bec77976670b",
+      "native_symbol": "_cluster_copy_ubc_data",
+      "evidence": "Manual review: original 8-byte stub mov w4,#1; b cluster_copy_ubc_data_internal matches bsd/vfs/vfs_cluster.c cluster_copy_ubc_data(vnode_t, struct uio *, int *, int) returning cluster_copy_ubc_data_internal(..., 1); native symbol _cluster_copy_ubc_data resolves to 0xfffffff007556ea8."
+    },
+    {
+      "original": "0xfffffff007e1ab04",
+      "original_size": 8,
+      "original_sha256": "c1ba9a2edc9d293955b86f7b793a703cc6245b33d20309e78b65d84f8d769e52",
+      "native_symbol": "_xnu_toggle_developer_mode",
+      "evidence": "Manual disassembly review: original 8-byte target thunk shared by enable_developer_mode (0xfffffff008327a8c) and disable_developer_mode (0xfffffff008327a94), both at offsets 0xfffffff008327a8c/0x94; it implements the CSM developer-mode toggle and receives the bool state in w0. Maps to native _xnu_toggle_developer_mode (bsd/kern/code_signing/xnu.c), avoiding the previous call-sites misbinding to ___psynch_rw_lock."
+    },
+    {
+      "original": "0xfffffff008007658",
+      "original_size": 2276,
+      "original_sha256": "264d326d8ea5aadd56376eeb05dde5c4af300209d3ea616086d16b2d8c33521e",
+      "native_symbol": "_vn_read",
+      "evidence": "Manual disassembly review: original 2276-byte function at 0xfffffff008007658 begins pacibsp/frame prologue, calls uio_resid, checks uio_offset, and matches bsd/vfs/vfs_vnops.c vn_read(vnode_t, struct uio *, int, int (*)(struct vnode *), int, vfs_context_t); apfs and tmpfs branch here through the vnode operation path, and native symbol _vn_read resolves to 0xfffffff00758442c."
     }
   ],
   "data": [
