@@ -151,6 +151,45 @@ class Layout:
         self.reserve('__KLD', align(self.end('__TEXT_EXEC')))
         self.reserve('__LAST', self.end('__KLD'))
         code_end = self.end('__KLD')
+        # Optional additional native executable segment (e.g. __NATIVE_EXEC
+        # emitted for large board drivers): place it in a free hole of the
+        # root __TEXT_EXEC mapping after the kernel slot.  XNU maps the root
+        # PLK_TEXT_EXEC range ROX after the native __LAST marker, so code in
+        # that hole remains executable while keeping the native slot within
+        # the original kernel size.
+        extra_exec = [s for s in self.native.segments
+                      if s['name'] == '__NATIVE_EXEC' and s['size']]
+        if extra_exec:
+            size = align(extra_exec[0]['size'])
+            root = self.roots['__TEXT_EXEC']
+            limit = root['va'] + root['size']
+            intervals = list(self.occupied)
+            for pname, pva in self.placements.items():
+                try:
+                    pend = self.end(pname)
+                except Exception:
+                    continue
+                if pend > pva:
+                    intervals.append((pva, pend))
+            intervals.sort()
+            cursor = root['va']
+            chosen = None
+            for begin, end in intervals:
+                if end <= cursor or begin >= limit:
+                    continue
+                if begin < limit and cursor < begin:
+                    cand = align(cursor)
+                    if cand + size <= begin:
+                        chosen = cand
+                        break
+                cursor = max(cursor, end)
+            if chosen is None:
+                cand = align(cursor)
+                if cand + size <= limit:
+                    chosen = cand
+            if chosen is None:
+                raise ValueError(f'No room for __NATIVE_EXEC ({size:#x} bytes) in root __TEXT_EXEC')
+            self.reserve('__NATIVE_EXEC', chosen)
         # The old kernel boot segment and prelink XML are replaceable, provided
         # no retained kext uses them. Move XML into its own mapping below.
         if code_end > self.roots['__DATA']['va']:
