@@ -4756,6 +4756,13 @@
       "original_sha256": "264d326d8ea5aadd56376eeb05dde5c4af300209d3ea616086d16b2d8c33521e",
       "native_symbol": "_vn_read",
       "evidence": "Manual disassembly review: original 2276-byte function at 0xfffffff008007658 begins pacibsp/frame prologue, calls uio_resid, checks uio_offset, and matches bsd/vfs/vfs_vnops.c vn_read(vnode_t, struct uio *, int, int (*)(struct vnode *), int, vfs_context_t); apfs and tmpfs branch here through the vnode operation path, and native symbol _vn_read resolves to 0xfffffff00758442c."
+    },
+    {
+      "original": "0xfffffff0082b3bc8",
+      "original_size": 128,
+      "original_sha256": "b9901aa6c3d2e0145ffa6c35c94b0b865c5e29efc26adffa86ea31e430c028d3",
+      "native_symbol": "_csfg_get_csblob",
+      "evidence": "Manual disassembly review: original 128-byte function at 0xfffffff0082b3bc8 checks FILEGLOB_DTYPE(fg)==DTYPE_VNODE at fg+40, dereferences fg+56 under PAC, zeros the result when absent, and tail-branches ubc_cs_blob_get(vp,-1,-1,offset) returning struct cs_blob*; it neither writes a size through x2 nor adds csb_cdhash +0x58. This is csfg_get_csblob (kern_cs.c), not csfg_get_cdhash. The previous reference-order mapping to _csfg_get_cdhash made AMFI evaluateLibraryLoadConstraintOnLibrary write CS_CDHASH_LEN (0x14) through a stale x2 into its caller's stack vtable slot and PAC-fault at 0xfffffff00907e890. Native builds now retain _csfg_get_csblob for this exact rebinding."
     }
   ],
   "data": [
