@@ -250,13 +250,6 @@ class SegmentedEmit(Emit):
                     size = self.layout.table_end - (address-self.cache.base)
                     struct.pack_into('<Q', blob, 32, size)
                     struct.pack_into('<Q', blob, 48, size)
-                if name == '__NATIVE_EXEC':
-                    # Extra native code placed in the root PLK_TEXT_EXEC hole must
-                    # carry the executable protection DarwinBoot checks when it
-                    # validates child segments against root __TEXT_EXEC.
-                    code_root = self.layout.roots['__TEXT_EXEC']
-                    struct.pack_into('<II', blob, 56,
-                                     code_root.get('maxprot', 5), code_root.get('initprot', 5))
                 count, = struct.unpack_from('<I', blob, 64)
                 for index in range(count):
                     section_index += 1

@@ -129,67 +129,18 @@ class Layout:
         const = self.roots['__DATA_CONST']
         self.reserve('__DATA_CONST', const['va'])
         self.reserve('__LASTDATA_CONST', align(self.end('__DATA_CONST')))
-        # XNU derives the fileset kext-code range from native __LAST to the end
-        # of the root __TEXT_EXEC segment, so native code must precede every
-        # retained kext. Reuse the original kernel slot at the start of the
-        # root segment when it fits before the first retained kext; larger
-        # builds fall back to following the retained kexts.
+        # Native kernel code takes the free run at the start of the coalesced
+        # __TEXT_EXEC, before the first retained kext.  Retained kexts stay at
+        # their original addresses after the kernel's __LAST marker, which is
+        # where XNU derives the kext-code range from; the root segment keeps
+        # covering both the native code and the retained kext code.
         code = self.roots['__TEXT_EXEC']
-        root_end = code['va'] + code['size']
-        in_code = sorted(begin for begin, end in self.occupied
-                         if code['va'] <= begin < root_end)
-        first_kept = in_code[0] if in_code else root_end
-        native_code = self.segment('__TEXT_EXEC')['size']
-        native_kld = self.segment('__KLD')['size']
-        start = align(code['va'])
-        if start + native_code + native_kld <= first_kept:
-            self.reserve('__TEXT_EXEC', start)
-        else:
-            end_kept = max([code['va']] + [end for begin, end in self.occupied
-                                          if code['va'] <= begin < root_end])
-            self.reserve('__TEXT_EXEC', align(end_kept))
+        text_size = align(self.segment('__TEXT_EXEC')['size'])
+        code_address = self.hole('__TEXT_EXEC', text_size + PAGE)
+        self.reserve('__TEXT_EXEC', code_address)
         self.reserve('__KLD', align(self.end('__TEXT_EXEC')))
         self.reserve('__LAST', self.end('__KLD'))
         code_end = self.end('__KLD')
-        # Optional additional native executable segment (e.g. __NATIVE_EXEC
-        # emitted for large board drivers): place it in a free hole of the
-        # root __TEXT_EXEC mapping after the kernel slot.  XNU maps the root
-        # PLK_TEXT_EXEC range ROX after the native __LAST marker, so code in
-        # that hole remains executable while keeping the native slot within
-        # the original kernel size.
-        extra_exec = [s for s in self.native.segments
-                      if s['name'] == '__NATIVE_EXEC' and s['size']]
-        if extra_exec:
-            size = align(extra_exec[0]['size'])
-            root = self.roots['__TEXT_EXEC']
-            limit = root['va'] + root['size']
-            intervals = list(self.occupied)
-            for pname, pva in self.placements.items():
-                try:
-                    pend = self.end(pname)
-                except Exception:
-                    continue
-                if pend > pva:
-                    intervals.append((pva, pend))
-            intervals.sort()
-            cursor = root['va']
-            chosen = None
-            for begin, end in intervals:
-                if end <= cursor or begin >= limit:
-                    continue
-                if begin < limit and cursor < begin:
-                    cand = align(cursor)
-                    if cand + size <= begin:
-                        chosen = cand
-                        break
-                cursor = max(cursor, end)
-            if chosen is None:
-                cand = align(cursor)
-                if cand + size <= limit:
-                    chosen = cand
-            if chosen is None:
-                raise ValueError(f'No room for __NATIVE_EXEC ({size:#x} bytes) in root __TEXT_EXEC')
-            self.reserve('__NATIVE_EXEC', chosen)
         # The old kernel boot segment and prelink XML are replaceable, provided
         # no retained kext uses them. Move XML into its own mapping below.
         if code_end > self.roots['__DATA']['va']:
@@ -199,7 +150,7 @@ class Layout:
                 f'(excess={code_end - self.roots["__DATA"]["va"]:#x})'
             )
         self.roots.pop('__TEXT_BOOT_EXEC', None)
-        code['size'] = code['filesize'] = max(root_end, code_end) - code['va']
+        code['size'] = code['filesize'] = max(code['size'], code_end - code['va'])
         data_deferred = self.place_data()
         link = self.roots['__LINKEDIT']
         for name in ('__LINKINFO', '__LINKEDIT'):
