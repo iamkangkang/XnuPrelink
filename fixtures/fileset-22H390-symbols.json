@@ -4754,8 +4754,8 @@
       "original": "0xfffffff008007658",
       "original_size": 2276,
       "original_sha256": "264d326d8ea5aadd56376eeb05dde5c4af300209d3ea616086d16b2d8c33521e",
-      "native_symbol": "_vn_read",
-      "evidence": "Manual disassembly review: original 2276-byte function at 0xfffffff008007658 begins pacibsp/frame prologue, calls uio_resid, checks uio_offset, and matches bsd/vfs/vfs_vnops.c vn_read(vnode_t, struct uio *, int, int (*)(struct vnode *), int, vfs_context_t); apfs and tmpfs branch here through the vnode operation path, and native symbol _vn_read resolves to 0xfffffff00758442c."
+      "native_symbol": "_utf8_normalizeOptCaseFoldAndCompare",
+      "evidence": "Manual disassembly and device panic review: original 2276-byte function at 0xfffffff008007658 calls _nextBaseAndAnyMarks and _memcmp, takes six arguments, and ends immediately before _utf8_normalizeOptCaseFold, matching utf8_normalizeOptCaseFoldAndCompare. APFS calls it with six arguments during root mount; binding it to _vn_read caused a Kernel data abort at FAR=0x2c when _vn_read dereferenced argument 2 (4) as uio_t and read uio_resid. The earlier vn_read manual label was a false shape match."
     },
     {
       "original": "0xfffffff0082b3bc8",
@@ -5341,6 +5341,13 @@
       "native_symbol": "__NSConcreteStackBlock",
       "addend": 0,
       "evidence": "Referenced by 64/80 paired functions and 53 kext GOT entries; native StackBlock has 157 function refs; distinct from __NSConcreteGlobalBlock at 0xa2bfe48."
+    }
+  ],
+  "sites": [
+    {
+      "site": "0xfffffff007be9960",
+      "native_symbol": "_unixnu_kernel_stack_shift",
+      "evidence": "22H390 AppleMobileFileIntegrity GOT slot for PAGE_SHIFT_CONST (prelinked __DATA_CONST VA 0xfffffff007be9960, original collection VA with collection_slide 0). Its only reader is the CoreEntitlements DER iterator stack check (sp & ((1 << *slot) - 1) < 0x80 returns error 2), which assumes the stack base is aligned to 1 << shift as on 16 KiB-page Apple kernels. On the native 4 KiB kernel the stack starts 8 KiB into the stack allocation, so PAGE_SHIFT_CONST (12) produced false out-of-stack errors at fixed call depths and AMFI panicked with \"failed to create OSDictionary copy: 14\" @OSEntitlements.cpp:827 on the exec path (IOVnodeGetEntitlement/IOVnodeHasEntitlement). Bound to unixnu_kernel_stack_shift, the stack allocation alignment shift, for which sp & mask stays inside any stack. Other components keep PAGE_SHIFT_CONST."
     }
   ]
 }
